@@ -185,6 +185,8 @@ App configuration - sets up the app's defaults. Individual options are overwritt
 - `run_as_server::Bool`: when true the server thread is launched synchronously to avoid that the script exits
 - `server_handler_mode::Symbol`: `:distributed` (default, matches pre-existing Genie behavior) dispatches request/websocket handlers via `Distributed` (across worker processes); `:threads` spawns them via `Threads.@spawn` onto the `:default` threadpool — this requires request-handling shared state (route cache, channel registries, and any shared state touched by app code) to be safe under genuine concurrent access, which is not guaranteed for arbitrary app code; `:sequential` runs the handler inline, with no explicit dispatch. `:sequential` relies on HTTP.jl scheduling all request handling on a single `:interactive` thread to avoid needing that same locking — see the `up()` warning if more than one interactive thread is configured
 - `server_ws_handler_mode::Symbol`: same as server_handler_mode for websockets
+- `base_path::String`: the path prefix under which the app is exposed, for example by a reverse proxy (default ""). It is prepended to generated links and asset URLs
+- `base_path_strip::Bool`: if `true`, `base_path` is also removed from the path of incoming requests before routing and static file serving, for reverse proxies that forward the prefix (default `false`)
 - `websockets_server::Bool`: if true, the websocket server is also started together with the web server
 - `websockets_port::Int`: the port for the websocket server (default `server_port`)
 - `initializers_folder::String`: the folder where the initializers are located (default "initializers/")
@@ -229,6 +231,7 @@ Base.@kwdef mutable struct Settings
   server_ws_handler_mode::Symbol                      = :distributed
 
   base_path::String                                   = ""
+  base_path_strip::Bool                               = false
 
   websockets_server::Bool                             = false
   websockets_protocol::Union{String,Nothing}          = nothing
