@@ -9,6 +9,7 @@ import Genie
 
 
 const NEW_APP_PATH = joinpath("files", "new_app")
+const VALIDATION_HELPER_FILE_NAME = "ValidationHelper.jl"
 
 
 function validname(name::String)
@@ -354,6 +355,10 @@ Writes the files used for rendering resources using the MVC stack and the Genie 
 """
 function mvc_support(app_path::String = ".") :: Nothing
   cp(joinpath(@__DIR__, "..", NEW_APP_PATH, Genie.config.path_app), joinpath(app_path, Genie.config.path_app))
+
+  # the validation helper needs SearchLight, so it is kept only in apps with DB support
+  isfile(joinpath(app_path, Genie.config.path_initializers, Genie.SEARCHLIGHT_INITIALIZER_FILE_NAME)) ||
+    rm(joinpath(app_path, Genie.config.path_helpers, VALIDATION_HELPER_FILE_NAME), force = true)
 
   nothing
 end
