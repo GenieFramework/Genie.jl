@@ -148,3 +148,20 @@
     @test r.headers[1]["Content-Type"] == "text/html; charset=utf-8"
   end;
 end
+
+@testitem "Literal dollar signs" setup=[GenieTestSetup] begin
+  using Genie.Renderer.Html
+  import Genie.Util: fws
+
+  r = html(raw"<h1>$&</h1>")
+  @test String(r.body) |> fws == raw"<!DOCTYPE html><html><body><h1>$&</h1></body></html>" |> fws
+
+  r = html(raw"<p>from $5 to $ 10 $</p>")
+  @test String(r.body) |> fws == raw"<!DOCTYPE html><html><body><p>from $5 to $ 10 $</p></body></html>" |> fws
+
+  r = html(raw"""<a title="$5" data-price="$5">buy</a>""")
+  @test String(r.body) |> fws == raw"""<!DOCTYPE html><html><body><a title="$5" data-price="$5">buy</a></body></html>""" |> fws
+
+  r = html(raw"<p>$(1 + 1) for $3, $name</p>", name = "Genie")
+  @test String(r.body) |> fws == raw"<!DOCTYPE html><html><body><p>2 for $3, Genie</p></body></html>" |> fws
+end
