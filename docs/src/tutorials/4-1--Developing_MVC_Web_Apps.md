@@ -1,4 +1,4 @@
-we'# Developing Genie MVC Apps
+# Developing Genie MVC Apps
 
 Here is a complete walk-through of developing a feature rich MVC app with Genie, including both user facing web pages,
 a REST API endpoint, and user authentication.
@@ -198,11 +198,18 @@ end
 
 ### Interacting with the movies data
 
-Once our model is created, we can interact with the database:
+The model file was created after the app was loaded, so we first ask Genie to load it into the app, together with the
+other resources. After that the model is available as `WatchTonight.Movies`:
 
 ```julia
-julia> using Movies
+julia> Genie.Loader.load_resources()
 
+julia> using WatchTonight.Movies
+```
+
+Now we can interact with the database:
+
+```julia
 julia> m = Movie(title = "Test movie", actors = "John Doe, Jane Doe")
 ```
 
@@ -231,7 +238,7 @@ julia> all(Movie)
 ### Seeding the data
 
 We're now ready to load the movie data into our database - we'll use a short seeding script. First make sure to place
-the CVS file into the `/db/seeds/` folder. Create the seeds file:
+the CSV file into the `/db/seeds/` folder. Create the seeds file:
 
 ```julia
 julia> touch(joinpath("db", "seeds", "seed_movies.jl"))
@@ -272,10 +279,13 @@ Add CSV.jl as a dependency of the project:
 pkg> add CSV
 ```
 
-And download the dataset:
+And download the dataset. Both `Base` and `Genie` export a function called `download`, so we call the one from the
+`Downloads` standard library by its full name:
 
 ```julia
-julia> download("https://raw.githubusercontent.com/essenciary/genie-watch-tonight/main/db/seeds/netflix_titles.csv", joinpath("db", "seeds", "netflix_titles.csv"))
+julia> import Downloads
+
+julia> Downloads.download("https://raw.githubusercontent.com/essenciary/genie-watch-tonight/main/db/seeds/netflix_titles.csv", joinpath("db", "seeds", "netflix_titles.csv"))
 ```
 
 Now, to seed the db:
@@ -450,7 +460,7 @@ And the `MoviesController.search` function after updating the `using` section:
 using Genie, Genie.Renderer, Genie.Renderer.Html, SearchLight, WatchTonight.Movies
 
 function search()
-  isempty(strip(params(:search_movies))) && redirect(:get_movies)
+  isempty(strip(params(:search_movies))) && return redirect(:get_movies)
 
   movies = find(Movie,
               SQLWhereExpression("title LIKE ? OR categories LIKE ? OR description LIKE ? OR actors LIKE ?",
@@ -487,10 +497,11 @@ end
 ## Bonus
 
 Genie makes it easy to add database backed authentication for restricted area of a website, by using the
-`GenieAuthentication` plugin. Start by adding package:
+`GenieAuthentication` plugin. Start by adding the package, together with `Sodium`, which is used by the `Users` model
+that the plugin adds to the app:
 
 ```julia
-pkg> add GenieAuthentication
+pkg> add GenieAuthentication Sodium
 
 julia> using GenieAuthentication
 ```
@@ -513,10 +524,16 @@ Let's generate an Admin controller that we'll want to protect by login:
 julia> Genie.Generator.newcontroller("Admin", pluralize = false)
 ```
 
-Let's load the plugin into the app manually to avoid restarting the app. Upon restarting the application next time,
-the plugin will be automatically loaded by `Genie`:
+Let's load the new files and the plugin into the app manually to avoid restarting the app. Upon restarting the
+application next time, they will be automatically loaded by `Genie`. The `install` step above can report an
+`UndefVarError` about `GenieAuthenticationViewHelper`, as the plugin's controller is loaded before its helper; loading
+the helpers first and then the resources takes care of it:
 
 ```julia
+julia> Genie.Loader.load_helpers()
+
+julia> Genie.Loader.load_resources()
+
 julia> include(joinpath("plugins", "genie_authentication.jl"))
 ```
 
