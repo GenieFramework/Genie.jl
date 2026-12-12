@@ -701,9 +701,11 @@ function parse_route(route::String; context::Module = @__MODULE__) :: Tuple{Stri
   param_types = Any[]
 
   if occursin('#', route) || occursin(':', route)
-    validation_match = "[\\p{L}\\p{N}\\p{S}\\_\\-\\.\\+\\,\\s\\%\\:\\(\\)\\[\\]]+"
+    default_match = "[\\p{L}\\p{N}\\p{S}\\_\\-\\.\\+\\,\\s\\%\\:\\(\\)\\[\\]]+"
 
     for rp in split(route, '/', keepempty = false)
+      validation_match = default_match
+
       if occursin("#", rp)
         x = split(rp, "#")
         rp = x[1] |> string
