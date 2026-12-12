@@ -779,9 +779,16 @@ function newapp(app_name::String; autostart::Bool = true, fullstack::Bool = fals
 
   fullstack ? fullstack_app(app_name, app_path) : microstack_app(app_name, app_path)
 
-  dbadapter = (dbsupport || fullstack) ?
+  dbsupport = dbsupport || fullstack
+
+  dbadapter = dbsupport ?
                 db_support(app_path; testmode, dbadapter, interactive) :
                   remove_searchlight_initializer(app_path)
+
+  if dbsupport && interactive && isnothing(dbadapter) # the DB backend was skipped at the prompt
+    interactive = false
+    remove_searchlight_initializer(app_path)
+  end
 
   mvcsupport && (fullstack || mvc_support(app_path))
 
@@ -800,7 +807,7 @@ function newapp(app_name::String; autostart::Bool = true, fullstack::Bool = fals
   end
 
   post_create(app_name, app_path; autostart = autostart, testmode = testmode,
-              dbsupport = (dbsupport || fullstack), dbadapter = dbadapter, interactive = interactive)
+              dbsupport = dbsupport, dbadapter = dbadapter, interactive = interactive)
 
   nothing
 end
