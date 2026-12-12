@@ -489,6 +489,10 @@ function parselayout(layout::Genie.Renderer.FilePath, context::Module; vars...)
 end
 
 
+const LEADING_EMBEDDED_JULIA = r"^\s*(<!--.*?-->\s*)*<script type=\"julia/eval\">"s
+const DOCUMENT_TAGS = r"<(html|head|body)[\s>]"i
+
+
 """
     parsehtml(input::String; partial::Bool = true) :: String
 
@@ -497,6 +501,10 @@ end
 function parsehtml(input::String; partial::Bool = true) :: String
   content = replace(input, NBSP_REPLACEMENT)
   isempty(content) && return ""
+
+  # A fragment that opens with embedded Julia code is parsed as body content,
+  # so the code stays next to the elements that follow it.
+  occursin(LEADING_EMBEDDED_JULIA, content) && ! occursin(DOCUMENT_TAGS, content) && (content = string("<body>", content))
 
   # let's get rid of the annoying xml parser warnings
   Logging.with_logger(Logging.SimpleLogger(stdout, Logging.Error)) do
