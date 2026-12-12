@@ -61,4 +61,21 @@
     @test String(response.body) == "/✔/🧞/♥/❤"
   end;
 
+  @testitem "Exact routes take priority over routes with params" setup=[GenieTestSetup] begin
+    using Genie, Genie.Router
+
+    route("/projects/new") do
+      "new project"
+    end
+
+    route("/projects/:id") do
+      "project $(params(:id))"
+    end
+
+    @test String(HTTP.request("GET", "http://127.0.0.1:$PORT/projects/new").body) == "new project"
+    @test String(HTTP.request("GET", "http://127.0.0.1:$PORT/projects/new/").body) == "new project"
+    @test String(HTTP.request("GET", "http://127.0.0.1:$PORT/projects/new?a=b").body) == "new project"
+    @test String(HTTP.request("GET", "http://127.0.0.1:$PORT/projects/42").body) == "project 42"
+  end;
+
 # end
