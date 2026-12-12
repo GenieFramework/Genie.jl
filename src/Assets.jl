@@ -30,7 +30,7 @@ function dev_branch(package::Module) :: Union{String,Nothing}
   uuid = Base.PkgId(package).uuid
   uuid === nothing && return nothing
 
-  info = get(Pkg.dependencies(), uuid, nothing)
+  info = get(Genie.Util.dependencies(), uuid, nothing)
   (info === nothing || !info.is_tracking_path) && return nothing
 
   try
