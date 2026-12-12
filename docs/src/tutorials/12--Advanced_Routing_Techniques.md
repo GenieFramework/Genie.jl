@@ -328,3 +328,27 @@ It's good to know that the router bundles all the parameters of the current requ
 original `HTTP.Request` and `HTTP.Response` objects, etcetera. In general it's recommended not to access the `params`
 collection directly but through the utility methods defined by `Genie.Requests` and `Genie.Responses` -- but knowing
 about `params` might come in handy for advanced users.
+
+## Serving static files from other folders
+
+Files placed in the document root (`public/` by default) are served without any route. To expose a folder that lives
+somewhere else -- for example the build output of a frontend toolchain -- register a route which captures the rest of
+the path and hands it to `serve_static_file`, passing the folder as `root`:
+
+```julia
+using Genie, Genie.Router
+
+const DIST = abspath("frontend", "dist")
+
+route("/app/:path#.+") do
+  serve_static_file(params(:path); root = DIST)
+end
+```
+
+With `frontend/dist/assets/css/app.css` on disk, `/app/assets/css/app.css` now responds with the file and the
+`Content-Type` matching its extension. The `#.+` pattern lets `:path` span several URI segments, so one route covers the
+whole folder, including files added after the route was registered. A path with no matching file gets a `404`, and
+a path pointing outside of `root`, such as `/app/../Project.toml`, gets a `401`.
+
+Register one such route per folder to serve several of them. To move the document root itself, set
+`Genie.config.server_document_root` to the new folder instead.
