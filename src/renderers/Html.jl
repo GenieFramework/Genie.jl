@@ -865,12 +865,14 @@ function parsehtml(elem::HTMLParser.Node; partial::Bool = true, indent = 0) :: S
 
       idx = 0
       indent += 1
+      blocks = Symbol[]
       for child in HTMLParser.nodes(elem)
         idx += 1
-        inner *= (child.type == HTMLParser.TEXT_NODE || child.type == HTMLParser.CDATA_SECTION_NODE ||
+        inner *= embedded_block_code!(blocks, child,
+                  (child.type == HTMLParser.TEXT_NODE || child.type == HTMLParser.CDATA_SECTION_NODE ||
                     child.type == HTMLParser.COMMENT_NODE) ?
                   parsenode(child) :
-                  parsehtml(child; partial = partial, indent = indent)
+                  parsehtml(child; partial = partial, indent = indent))
         if idx < children_count
           if  ( child.type == HTMLParser.TEXT_NODE || child.type == HTMLParser.CDATA_SECTION_NODE ||
                 child.type == HTMLParser.COMMENT_NODE) ||
@@ -897,6 +899,84 @@ function parsehtml(elem::HTMLParser.Node; partial::Bool = true, indent = 0) :: S
 end
 function parsehtml(::Nothing; kwargs...) :: String
   ""
+end
+
+
+const BLOCK_OUTPUT_VAR = "__genie_block_output"
+const DO_BLOCK_OPENER = r"\bdo\b[^\n;]*$"
+const FLOW_BLOCK_OPENER = r"^(if|for|while)\b"
+const MAX_OPEN_BLOCKS = 8
+
+
+"""
+    embedded_block_code!(blocks::Vector{Symbol}, node::HTMLParser.Node, code::String) :: String
+
+Rewrites the Julia `code` generated for `node` so that every node found in the body of an embedded `do` block
+contributes to the output of the block. `blocks` tracks the embedded Julia blocks left open by the previous siblings.
+"""
+function embedded_block_code!(blocks::Vector{Symbol}, node::HTMLParser.Node, code::String) :: String
+  if node.type == HTMLParser.ELEMENT_NODE && string(node.name) == "script" && haskey(node, "type") && node["type"] == "julia/eval"
+    statement = strip(code)
+
+    if statement == "end"
+      isempty(blocks) && return code
+      block = pop!(blocks)
+
+      return block === :do ? "\nend)\nend\n" : block === :nested_do ? "\nend)\nend)\n" : code
+    end
+
+    count = open_blocks(statement)
+    count == 0 && return code
+
+    isdo = occursin(DO_BLOCK_OPENER, statement)
+    isnested = isdo && count == 1 && in_do_block(blocks) &&
+                Meta.isexpr(only(filter(a -> ! isa(a, LineNumberNode), Meta.parseall(string(statement, "\nend")).args)), :do)
+    append!(blocks, fill(:opaque, count - 1))
+    push!(blocks, isnested ? :nested_do : isdo ? :do : (count == 1 && occursin(FLOW_BLOCK_OPENER, statement)) ? :flow : :opaque)
+
+    return isdo ? string(isnested ? "push!($BLOCK_OUTPUT_VAR, " : "", code,
+                          "local $BLOCK_OUTPUT_VAR = Any[]\n$(@__MODULE__).block_output($BLOCK_OUTPUT_VAR, begin\n") : code
+  end
+
+  isempty(code) || ! in_do_block(blocks) ? code : "push!($BLOCK_OUTPUT_VAR, $code)\n"
+end
+
+
+function in_do_block(blocks::Vector{Symbol}) :: Bool
+  enclosing = findlast(!=(:flow), blocks)
+
+  enclosing !== nothing && (blocks[enclosing] === :do || blocks[enclosing] === :nested_do)
+end
+
+
+"""
+    open_blocks(code::AbstractString) :: Int
+
+The number of `end` keywords needed to turn `code` into a complete Julia expression.
+"""
+function open_blocks(code::AbstractString) :: Int
+  for count in 0:MAX_OPEN_BLOCKS
+    parsed = Meta.parseall(string(code, "\nend"^count)).args[end]
+    parsed isa Expr && parsed.head === :incomplete && continue
+
+    return parsed isa Expr && parsed.head === :error ? 0 : count
+  end
+
+  0
+end
+
+
+"""
+    block_output(output::Vector{Any}, value)
+
+Returns the output of an embedded `do` block: the `output` of the nodes in its body, followed by the `value` of its
+last expression. A block without nodes in its body returns the `value` of its last expression.
+"""
+function block_output(output::Vector{Any}, value)
+  isempty(output) && return value
+  value === output || push!(output, value)
+
+  join(filter(!isnothing, output))
 end
 
 
