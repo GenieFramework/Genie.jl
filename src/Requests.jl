@@ -6,7 +6,7 @@ module Requests
 import Genie, Genie.Router, Genie.Input
 import HTTP, Reexport
 
-export jsonpayload, rawpayload, filespayload, postpayload, getpayload
+export jsonpayload, rawpayload, filespayload, multifilespayload, postpayload, getpayload
 export request, getrequest, matchedroute, matchedchannel, wsclient
 export infilespayload, filename, payload, peer, currenturl
 
@@ -59,6 +59,26 @@ Returns the `HttpFile` uploaded through the `key` input name.
 """
 function filespayload(key::Union{String,Symbol}) :: Input.HttpFile
   Router.params(Genie.Router.PARAMS_FILES)[string(key)]
+end
+
+
+"""
+    multifilespayload() :: Dict{String,Vector{HttpFile}}
+
+Collection of form uploaded files, with all the files uploaded under the same input name, in upload order.
+"""
+function multifilespayload() :: Dict{String,Vector{Input.HttpFile}}
+  haskey(Router.params(), Genie.Router.PARAMS_MULTIFILES) ? Router.params(Genie.Router.PARAMS_MULTIFILES) : Dict{String,Vector{Input.HttpFile}}()
+end
+
+
+"""
+    multifilespayload(key::Union{String,Symbol}) :: Vector{HttpFile}
+
+Returns all the `HttpFile`s uploaded through the `key` input name, for example from `<input type="file" multiple />`.
+"""
+function multifilespayload(key::Union{String,Symbol}) :: Vector{Input.HttpFile}
+  get(multifilespayload(), string(key), Input.HttpFile[])
 end
 
 

@@ -5,7 +5,7 @@ module Input
 
 import HttpCommon, HTTP
 
-export post, files, HttpInput, HttpPostData, HttpFiles, HttpFile
+export post, files, HttpInput, HttpPostData, HttpFiles, HttpMultiFiles, HttpFile
 
 
 """
@@ -22,11 +22,14 @@ HttpFile() = HttpFile("", "", UInt8[])
 
 const HttpPostData  = Dict{String, Union{String, Vector{String}}}
 const HttpFiles     = Dict{String,HttpFile}
+const HttpMultiFiles = Dict{String,Vector{HttpFile}}
 
 mutable struct HttpInput
   post::HttpPostData
   files::HttpFiles
+  multifiles::HttpMultiFiles
 end
+HttpInput(post, files) = HttpInput(post, files, HttpMultiFiles())
 HttpInput() = HttpInput(HttpPostData(), HttpFiles())
 
 ###
@@ -81,7 +84,7 @@ function post_from_request!(request::HTTP.Request, input::HttpInput)
   if first(something(findfirst("application/x-www-form-urlencoded", get(headers, "Content-Type", "")), 0:-1)) != 0
     post_url_encoded!(body_bytes, input.post)
   elseif first(something(findfirst("multipart/form-data", get(headers, "Content-Type", "")), 0:-1)) != 0
-    post_multipart!(request, input.post, input.files)
+    post_multipart!(request, input.post, input.files, input.multifiles)
   end
 
   nothing
@@ -115,7 +118,7 @@ function post_url_encoded!(http_data::Array{UInt8, 1}, post_data::HttpPostData)
   end
 end
 
-function post_multipart!(request::HTTP.Request, post_data::HttpPostData, files::HttpFiles) :: Nothing
+function post_multipart!(request::HTTP.Request, post_data::HttpPostData, files::HttpFiles, multifiles::HttpMultiFiles = HttpMultiFiles()) :: Nothing
   headers = Dict(request.headers)
   boundary::String = headers["Content-Type"][(findfirst("boundary=", headers["Content-Type"])[end] + 1):end]
 
@@ -170,6 +173,7 @@ function post_multipart!(request::HTTP.Request, post_data::HttpPostData, files::
           file.data = part.data
 
           files[fileFieldName] = file
+          push!(get!(multifiles, fileFieldName, HttpFile[]), file)
 
           fileFieldName = ""
           file = HttpFile()
