@@ -20,13 +20,14 @@ Base.include_string(context,
 \\\"\\\"\\\"
 $(eval_markdown(read(path, String), context = context))
 \\\"\\\"\\\"
-\"\"\") |> Markdown.parse |> Markdown.html
+\"\"\") |> Genie.Renderer.Markdown.parse |> Genie.Renderer.Markdown.html
 $(Genie.Renderer.Html.EMBED_JULIA_CLOSE_TAG)
 </body>
 """,
     joinpath(Genie.config.path_build, Genie.Renderer.BUILD_NAME, path),
     string(hash(path), ".html"),
-    output_path = false
+    output_path = false,
+    format = false
   )
 end
 
