@@ -321,6 +321,45 @@ route("/$LOCALE", TranslationsController.index, named = :get_index)
 
 ---
 
+## Matching several URI segments (wildcard segments)
+
+A route parameter matches a single URI segment: `/photos/:other` handles `/photos/12` but not `/photos/long/path/to/12`.
+Since the pattern appended after `#` is a regular expression, a pattern that also matches `/`, like `.+`, turns the
+parameter into a wildcard which captures the rest of the path:
+
+```julia
+route("/photos/:other#.+") do
+  "other = $(params(:other))"
+end
+```
+
+Now `/photos/12` responds with `other = 12` and `/photos/long/path/to/12` with `other = long/path/to/12`. At least one
+character is needed after `/photos/`, so `/photos` itself is not matched by this route.
+
+Wildcard parameters are not limited to the end of the route and a route can have more than one of them:
+
+```julia
+route("/books/:section#.+/:title") do
+  "section = $(params(:section)), title = $(params(:title))"
+end
+
+route("/:version#.+/resources/:name#.+") do
+  "version = $(params(:version)), name = $(params(:name))"
+end
+```
+
+Here `/books/fiction/classics/moby-dick` responds with `section = fiction/classics, title = moby-dick`, and
+`/api/v2/resources/users/42` with `version = api/v2, name = users/42`. Matching is greedy: when the URI can be split in
+several ways, the leftmost wildcard takes as much as it can.
+
+---
+**HEADS UP**
+
+The route is split into segments at each `/` before the patterns are read, so the pattern itself can not contain a `/`:
+use `.+` rather than something like `[^/]+/.+`.
+
+---
+
 ## The `params` collection
 
 It's good to know that the router bundles all the parameters of the current request into the `params` collection
