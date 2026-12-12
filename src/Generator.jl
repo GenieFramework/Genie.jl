@@ -439,8 +439,14 @@ function write_app_custom_files(path::String, app_path::String) :: Nothing
 
       Logging.global_logger(NullLogger())
 
+      tests = isempty(ARGS) ?
+                filter(f -> endswith(f, ".jl") && f != basename(@__FILE__), readdir(@__DIR__)) :
+                  map(f -> string(f, ".jl"), ARGS)
+
       @testset ExtendedTestSet "$(moduleinfo[1]) tests" begin
-        @includetests ARGS
+        for test in tests
+          include(test)
+        end
       end
       """)
   end

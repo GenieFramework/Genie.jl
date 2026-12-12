@@ -143,3 +143,16 @@
 end;
 
 =#
+
+@testitem "Generated runtests.jl does not rely on @includetests" setup=[GenieTestSetup] begin
+  workdir = Base.Filesystem.mktempdir()
+  mkpath(joinpath(workdir, Genie.config.path_src))
+
+  Genie.Generator.write_app_custom_files(workdir, workdir)
+
+  runtests = read(joinpath(workdir, "test", "runtests.jl"), String)
+
+  @test Meta.parseall(runtests).head == :toplevel
+  @test occursin("@testset ExtendedTestSet", runtests)
+  @test ! occursin("@includetests", runtests)
+end
