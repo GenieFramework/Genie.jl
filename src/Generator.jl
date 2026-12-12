@@ -450,6 +450,16 @@ end
 
 
 """
+    genie_pkgspec() :: Pkg.PackageSpec
+
+The Genie package to install into generated apps: the latest release with the same major version as the running Genie.
+"""
+function genie_pkgspec() :: Pkg.PackageSpec
+  Pkg.PackageSpec(; name = "Genie", version = string(pkgversion(Genie).major))
+end
+
+
+"""
     install_app_dependencies(app_path::String = ".") :: Nothing
 
 Installs the application's dependencies using Julia's Pkg
@@ -462,7 +472,7 @@ function install_app_dependencies(app_path::String = "."; testmode::Bool = false
 
   pkgs = ["Dates", "Logging", "Inflector"]
 
-  testmode ? Pkg.develop("Genie", io = devnull) : Pkg.add(Pkg.PackageSpec(; name="Genie", version="5"))
+  testmode ? Pkg.develop("Genie", io = devnull) : Pkg.add(genie_pkgspec())
 
   Pkg.add(pkgs, io = devnull)
 
@@ -472,7 +482,7 @@ function install_app_dependencies(app_path::String = "."; testmode::Bool = false
 
   Pkg.activate("test")
 
-  Pkg.add(Pkg.PackageSpec(; name="Genie", version="5"), io = devnull)
+  Pkg.add(genie_pkgspec(), io = devnull)
   Pkg.add("Test", io = devnull)
   Pkg.add("TestSetExtensions", io = devnull)
   Pkg.add("Pkg", io = devnull)
