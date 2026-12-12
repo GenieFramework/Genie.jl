@@ -164,6 +164,15 @@ ispayload() = params()[:REQUEST].method in [POST, PUT, PATCH]
 
 
 """
+    haspayload(req::HTTP.Request)
+
+True if the payload of the request is read - that is, it's a `POST`, `PUT`, or `PATCH` request, or a request
+with any other method, such as `GET` or `DELETE`, that has a body
+"""
+haspayload(req::HTTP.Request) = ispayload(req) || ! isempty(req.body)
+
+
+"""
     route_request(req::Request, res::Response) :: Response
 
 First step in handling a request: sets up params collection, handles query vars, negotiates content.
@@ -573,8 +582,8 @@ function match_routes(req::HTTP.Request, res::HTTP.Response, params::Params) :: 
 
     extract_uri_params(unescaped_path, regex_route, param_names, param_types, params) || continue
 
-    ispayload(req) && extract_post_params(req, params)
-    ispayload(req) && extract_request_params(req, params)
+    haspayload(req) && extract_post_params(req, params)
+    haspayload(req) && extract_request_params(req, params)
     action_controller_params(r.action, params)
 
     params.collection[PARAMS_ROUTE_KEY] = r
@@ -840,7 +849,7 @@ end
 Parses POST variables and adds the to the `params` `Dict`.
 """
 function extract_post_params(req::HTTP.Request, params::Params) :: Nothing
-  ispayload(req) || return nothing
+  haspayload(req) || return nothing
 
   try
     input = Genie.Input.all(req)
@@ -867,7 +876,7 @@ end
 Sets up the `params` key-value pairs corresponding to a JSON payload.
 """
 function extract_request_params(req::HTTP.Request, params::Params) :: Nothing
-  ispayload(req) || return nothing
+  haspayload(req) || return nothing
 
   req_body = String(copy(req.body))
 
