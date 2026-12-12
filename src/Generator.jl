@@ -778,6 +778,8 @@ function newapp(app_name::String; autostart::Bool = true, fullstack::Bool = fals
   app_path = abspath(app_name)
 
   fullstack ? fullstack_app(app_name, app_path) : microstack_app(app_name, app_path)
+  cd(() -> generate_project(app_name), app_path)
+  Pkg.activate(app_path)
 
   dbadapter = (dbsupport || fullstack) ?
                 db_support(app_path; testmode, dbadapter, interactive) :
@@ -812,8 +814,6 @@ function post_create(app_name::String, app_path::String; autostart::Bool = true,
 
   @info "Changing active directory to $app_path"
   cd(app_path)
-
-  generate_project(app_name)
 
   dbadapter = install_app_dependencies(app_path, testmode = testmode, dbsupport = dbsupport, dbadapter = dbadapter, interactive = interactive)
 
