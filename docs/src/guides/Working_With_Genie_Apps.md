@@ -204,6 +204,18 @@ end
 The `for_each` function iterates over a collection of elements and concatenates the output of each loop into the result
 of the loop. We'll talk about it more soon.
 
+HTML attributes are passed as keyword arguments. Attribute names which are reserved words in Julia, like `for`,
+can not be written as plain keyword arguments (`label(for = "name")` is a syntax error). Use the `var"..."` syntax
+instead, or write the name in uppercase, as HTML attribute names are case-insensitive:
+
+```julia
+julia> label("Name", var"for" = "name")
+"<label for=\"name\">Name</label>"
+
+julia> label("Name", FOR = "name")
+"<label FOR=\"name\">Name</label>"
+```
+
 ---
 
 ### Adding views
