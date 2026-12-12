@@ -545,7 +545,7 @@ end
 
 
 """
-    html(data::String; context::Module = @__MODULE__, status::Int = 200, headers::HTTPHeaders = HTTPHeaders(), layout::Union{String,Nothing} = nothing, vars...) :: HTTP.Response
+    html(data::String; context::Module = @__MODULE__, status::Int = 200, headers::HTTPHeaders = HTTPHeaders(), layout::Union{String,Nothing,FilePath,Symbol,Function} = nothing, vars...) :: HTTP.Response
 
 Parses the `data` input as HTML, returning a HTML HTTP Response.
 
@@ -554,7 +554,9 @@ Parses the `data` input as HTML, returning a HTML HTTP Response.
 - `context::Module`: the module in which the variables are evaluated (in order to provide the scope for vars). Usually the controller.
 - `status::Int`: status code of the response
 - `headers::HTTPHeaders`: HTTP response headers
-- `layout::Union{String,Nothing}`: layout file for rendering `data`
+- `layout::Union{String,Nothing,FilePath,Symbol,Function}`: layout for rendering `data`. A `String` is the HTML content of the layout itself, not a path.
+  To use a layout file pass a `Renderer.FilePath`, ie `Renderer.filepath("/path/to/layout.jl.html")` or `path"/path/to/layout.jl.html"`,
+  or a `Symbol` naming a file in the app's layouts folder, ie `:app` for `app/layouts/app.jl.html`. A `Function` is called and must return the layout's HTML content.
 
 # Example
 ```jldoctest
@@ -572,12 +574,14 @@ function html(data::String;
               context::Module = @__MODULE__,
               status::Int = 200,
               headers::Genie.Renderer.HTTPHeaders = Genie.Renderer.HTTPHeaders(),
-              layout::Union{String,Nothing,Genie.Renderer.FilePath,Function} = nothing,
+              layout::Union{String,Nothing,Genie.Renderer.FilePath,Function,Symbol} = nothing,
               forceparse::Bool = false,
               noparse::Bool = false,
               vars...) :: Genie.Renderer.HTTP.Response
 
-  layout = if isa(layout, Genie.Renderer.FilePath)
+  layout = if isa(layout, Symbol)
+    Genie.Renderer.Path(joinpath(Genie.config.path_app, LAYOUTS_FOLDER, string(layout)))
+  elseif isa(layout, Genie.Renderer.FilePath)
     read(layout, String)
   elseif isa(layout, Function)
     layout() |> string
@@ -645,7 +649,7 @@ function html(md::Markdown.MD;
               context::Module = @__MODULE__,
               status::Int = 200,
               headers::Genie.Renderer.HTTPHeaders = Genie.Renderer.HTTPHeaders(),
-              layout::Union{String,Nothing,Genie.Renderer.FilePath} = nothing,
+              layout::Union{String,Nothing,Genie.Renderer.FilePath,Symbol} = nothing,
               forceparse::Bool = false,
               vars...) :: Genie.Renderer.HTTP.Response
   data = MdHtml.eval_markdown(string(md)) |> Markdown.parse |> Markdown.html
@@ -658,14 +662,15 @@ end
 
 
 """
-    html(viewfile::FilePath; layout::Union{Nothing,FilePath} = nothing,
+    html(viewfile::FilePath; layout::Union{Nothing,FilePath,String} = nothing,
           context::Module = @__MODULE__, status::Int = 200, headers::HTTPHeaders = HTTPHeaders(), vars...) :: HTTP.Response
 
 Parses and renders the HTML `viewfile`, optionally rendering it within the `layout` file. Valid file format is `.html.jl`.
 
 # Arguments
 - `viewfile::FilePath`: filesystem path to the view file as a `Renderer.FilePath`, ie `Renderer.filepath("/path/to/file.html.jl")` or `path"/path/to/file.html.jl"`
-- `layout::FilePath`: filesystem path to the layout file as a `Renderer.FilePath`, ie `Renderer.FilePath("/path/to/file.html.jl")` or `path"/path/to/file.html.jl"`
+- `layout::Union{Nothing,FilePath,String}`: filesystem path to the layout file as a `Renderer.FilePath`, ie `Renderer.filepath("/path/to/file.html.jl")` or `path"/path/to/file.html.jl"`.
+  A `String` is the HTML content of the layout itself, not a path.
 - `context::Module`: the module in which the variables are evaluated (in order to provide the scope for vars). Usually the controller.
 - `status::Int`: status code of the response
 - `headers::HTTPHeaders`: HTTP response headers
