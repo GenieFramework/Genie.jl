@@ -37,6 +37,7 @@ makedocs(
           "Working with forms and POST payloads" => "tutorials/6--Working_with_POST_Payloads.md",
           "Using JSON payloads" => "tutorials/7--Using_JSON_Payloads.md",
           "Uploading files" => "tutorials/8--Handling_File_Uploads.md",
+          "Downloading files" => "tutorials/8-1--Handling_File_Downloads.md",
           "Adding your libraries into Genie" => "tutorials/9--Publishing_Your_Julia_Code_Online_With_Genie_Apps.md",
           "Loading and starting Genie apps" => "tutorials/10--Loading_Genie_Apps.md",
           "Managing Genie app's dependencies" => "tutorials/11--Managing_External_Packages.md",
