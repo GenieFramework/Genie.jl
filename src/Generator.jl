@@ -437,7 +437,7 @@ function write_app_custom_files(path::String, app_path::String) :: Nothing
       # !!! Main.UserApp is configured as an alias for Main.$(moduleinfo[1]) and you might encounter it in some tests
       using Main.$(moduleinfo[1]), Test, TestSetExtensions, Logging
 
-      Logging.global_logger(NullLogger())
+      Logging.global_logger(ConsoleLogger(stderr, Logging.Error))
 
       @testset ExtendedTestSet "$(moduleinfo[1]) tests" begin
         @includetests ARGS
