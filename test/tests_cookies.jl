@@ -191,7 +191,6 @@
   end
 
   @testset "RESPONSE: Multiple Set-Cookie Headers" begin
-    # Note: Multiple Set-Cookie headers are typically separate, but test parsing
     encrypted_val1 = Genie.Encryption.encrypt("resp1")
     encrypted_val2 = Genie.Encryption.encrypt("resp2")
 
@@ -200,9 +199,17 @@
       ("Set-Cookie", "cookie2=$encrypted_val2; HttpOnly")
     ])
     
-    # Note: HTTP.header() returns only the first Set-Cookie header
-    result = Genie.Cookies.get(res, "cookie1", encrypted=true)
-    @test result == "resp1"
+    @test Genie.Cookies.get(res, "cookie1", encrypted=true) == "resp1"
+    @test Genie.Cookies.get(res, "cookie2", encrypted=true) == "resp2"
+  end
+
+  @testset "Dict(response) preserves repeated Set-Cookie headers without attributes" begin
+    res = HTTP.Response(200, [
+      ("Set-Cookie", "first=a=b; Path=/; HttpOnly"),
+      ("Set-Cookie", "second=two; Secure; SameSite=None")
+    ])
+
+    @test Dict(res) == Dict("first" => "a=b", "second" => "two")
   end
 
   @testset "RESPONSE: Cookie with Path Attribute" begin
@@ -1931,7 +1938,7 @@
     
     # Helper function to check if cookie is properly invalidated
     function check_cookie_invalidation(response, cookie_name)
-      for (name, val) in HTTP.headers(response)
+      for (name, val) in response.headers
         if name == "Set-Cookie" && occursin(cookie_name, val)
           val_lower = lowercase(val)
           # Check if expires is set to 1970 (standard logout pattern)

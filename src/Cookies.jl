@@ -319,24 +319,29 @@ cookie_header_name(::HTTP.Response) :: String = "Set-Cookie"
 """
     Dict(r::Union{HTTP.Request,HTTP.Response}) :: Dict{String,String}
 
-Extracts the `Cookie` (from a request) or `Set-Cookie` (from a response) data and
-converts it into a Dict. A response may carry multiple `Set-Cookie` headers (one per
-cookie); all of them are included.
+Extracts cookie names and values from a request's `Cookie` headers or a response's
+`Set-Cookie` headers. Repeated `Set-Cookie` headers are preserved, and response
+attributes such as `Path` and `HttpOnly` are not treated as cookies.
 """
 function Base.Dict(r::Union{HTTP.Request,HTTP.Response}) :: Dict{String,String}
-  Genie.Headers.normalize_headers!(r)
-  header_name = cookie_header_name(r)
   d = Dict{String,String}()
+  header_name = lowercase(cookie_header_name(r))
 
-  for (k,v) in r.headers
-    k == header_name || continue
+  for (name, value) in r.headers
+    lowercase(name) == header_name || continue
 
-    for cookie in split(v, ';')
-      cookie_parts = split(strip(cookie), "=")
-      if length(cookie_parts) == 2
-        d[strip(cookie_parts[1])] = cookie_parts[2]
+    cookies = _split_cookies(value, ';')
+    for (i, cookie) in enumerate(cookies)
+      # A response has one cookie per Set-Cookie header; remaining segments are attributes.
+      r isa HTTP.Response && i > 1 && break
+
+      cookie = strip(cookie)
+      equals = findfirst('=', cookie)
+      if equals === nothing
+        d[string(cookie)] = ""
       else
-        d[strip(cookie_parts[1])] = ""
+        d[string(strip(cookie[1:prevind(cookie, equals)]))] =
+          string(strip(cookie[nextind(cookie, equals):end]))
       end
     end
   end
