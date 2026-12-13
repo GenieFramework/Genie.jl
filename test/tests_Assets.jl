@@ -23,7 +23,7 @@
   @testitem "Embedded assets" setup=[GenieTestSetup] begin
     using Genie, Genie.Assets
 
-    asset_version = Genie.Assets.assets_config.version
+    asset_version = lowercase(Genie.Assets.assets_config.version)
 
     @test Assets.channels()[1:18] == "window.Genie = {};"
     @test channels_script()[1:27] == "<script>\nwindow.Genie = {};"
