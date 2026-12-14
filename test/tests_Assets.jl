@@ -23,6 +23,7 @@
   @testitem "Embedded assets" setup=[GenieTestSetup] begin
     using Genie, Genie.Assets
 
+    asset_version = lowercase(Genie.Assets.assets_config.version)
     @test Assets.channels()[1:18] == "window.Genie = {};"
     @test channels_script()[1:27] == "<script>\nwindow.Genie = {};"
 
@@ -34,6 +35,7 @@
 
     @test length(script_paths) == 3
     @test Set(basename.(script_paths)) == Set(["channels_config.js", "channels.js", "keepalive.js"])
+    @test all(occursin("/genie.jl/$asset_version/", path) for path in script_paths)
     @test all(path -> path in route_paths, script_paths)
     @test Genie.Router.channels()[1].path == "/$(Genie.config.webchannels_default_route)/unsubscribe"
     @test Genie.Router.channels()[2].path == "/$(Genie.config.webchannels_default_route)/subscribe"
