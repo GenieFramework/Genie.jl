@@ -454,11 +454,11 @@ end
 
 
 """
-    build_module(content::String, path::String, mod_name::String) :: String
+    build_module(content::String, path::String, mod_name::String; output_path::Bool = true, format::Bool = Genie.config.format_julia_builds) :: String
 
-Persists compiled Julia view data to file and returns the path
+Persists compiled Julia view data to file and returns the path. Pass `format = false` when `content` is not Julia code.
 """
-function build_module(content::S, path::T, mod_name::U; output_path::Bool = true)::String where {S<:AbstractString,T<:AbstractString,U<:AbstractString}
+function build_module(content::S, path::T, mod_name::U; output_path::Bool = true, format::Bool = Genie.config.format_julia_builds)::String where {S<:AbstractString,T<:AbstractString,U<:AbstractString}
   module_path = joinpath(Genie.config.path_build, BUILD_NAME, mod_name)
 
   isdir(dirname(module_path)) || mkpath(dirname(module_path))
@@ -466,7 +466,7 @@ function build_module(content::S, path::T, mod_name::U; output_path::Bool = true
   open(module_path, "w") do io
     output_path && write(io, "# $path \n\n")
     write(io,
-      Genie.config.format_julia_builds ?
+      format ?
       (try
         JuliaFormatter.format_text(content)
       catch ex
