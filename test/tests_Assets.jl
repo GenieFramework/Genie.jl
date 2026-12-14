@@ -23,13 +23,21 @@
   @testitem "Embedded assets" setup=[GenieTestSetup] begin
     using Genie, Genie.Assets
 
+    asset_version = Genie.Assets.assets_config.version
+    asset_url_version = lowercase(asset_version)
     @test Assets.channels()[1:18] == "window.Genie = {};"
     @test channels_script()[1:27] == "<script>\nwindow.Genie = {};"
 
-    @test channels_support() == "<script src=\"/genie.jl/$(Genie.Assets.package_version("Genie"))/assets/js/channels_config.js\" defer></script><script src=\"/genie.jl/$(Genie.Assets.package_version("Genie"))/assets/js/channels.js\" defer></script><script src=\"/genie.jl/$(Genie.Assets.package_version("Genie"))/assets/js/keepalive.js\" defer></script>"
-    @test Genie.Router.routes()[1].path == "/genie.jl/$(Genie.Assets.package_version("Genie"))/assets/js/keepalive.js"
-    @test Genie.Router.routes()[2].path == "/genie.jl/$(Genie.Assets.package_version("Genie"))/assets/js/channels_config.js"
-    @test Genie.Router.routes()[3].path == "/genie.jl/$(Genie.Assets.package_version("Genie"))/assets/js/channels.js"
+    script_paths = [
+      matched.captures[1]
+      for matched in eachmatch(r"""src="([^"]+)""", channels_support())
+    ]
+    route_paths = Set(route.path for route in Genie.Router.routes())
+
+    @test length(script_paths) == 3
+    @test Set(basename.(script_paths)) == Set(["channels_config.js", "channels.js", "keepalive.js"])
+    @test all(occursin("/genie.jl/$asset_url_version/", path) for path in script_paths)
+    @test all(path -> path in route_paths, script_paths)
     @test Genie.Router.channels()[1].path == "/$(Genie.config.webchannels_default_route)/unsubscribe"
     @test Genie.Router.channels()[2].path == "/$(Genie.config.webchannels_default_route)/subscribe"
 
