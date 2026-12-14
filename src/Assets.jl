@@ -91,7 +91,7 @@ Utility function which allows bulk configuration of the assets.
 ### Example
 
 ```julia
-Genie.Assets.assets_config!([Genie, Stipple, StippleUI], host = "https://cdn.statically.io/gh/GenieFramework")
+Genie.Assets.assets_config!([Genie, Stipple, StippleUI], host = "https://cdn.jsdelivr.net/gh/GenieFramework")
 ```
 """
 function assets_config!(packages::Vector{Module}; config...) :: Nothing
