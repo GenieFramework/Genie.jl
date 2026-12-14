@@ -788,10 +788,10 @@ function parse_attributes!(elem_attributes, io::IOBuffer) :: IOBuffer
       push!(attributes_keys, Symbol(k) |> repr)
 
       v = string(v) |> repr
-      occursin(raw"\$", v) && (v = replace(v, raw"\$"=>raw"$"))
+      occursin(raw"\$", v) && (v = replace(v, raw"\$"=>raw"$") |> escape_literal_dollars)
       push!(attributes_values, v)
     else
-      print(attributes, """$k="$v" """, ", ")
+      print(attributes, """$k="$(isa(v, AbstractString) ? escape_literal_dollars(v) : v)" """, ", ")
     end
   end
 
@@ -900,8 +900,32 @@ function parsehtml(::Nothing; kwargs...) :: String
 end
 
 
+"""
+    escape_literal_dollars(s::AbstractString) :: String
+
+Escapes the `\$` signs which can not start a Julia interpolation, so they are rendered as literal text.
+"""
+function escape_literal_dollars(s::AbstractString) :: String
+  io = IOBuffer()
+  prev = '\0'
+
+  for (i, c) in pairs(s)
+    if c == '$' && prev != '\\'
+      n = nextind(s, i)
+      (n <= ncodeunits(s) && (s[n] == '(' || Base.is_id_start_char(s[n]))) || print(io, '\\')
+    end
+
+    print(io, c)
+    prev = c
+  end
+
+  String(take!(io))
+end
+
+
 function parsenode(elem::HTMLParser.Node; partial::Bool = true) :: String
   content = elem |> HTMLParser.nodecontent
+  content = escape_literal_dollars(content)
   endswith(content, "\"") && (content *= Char(0x0))
   content = replace(content, NBSP_REPLACEMENT[2]=>NBSP_REPLACEMENT[1])
   isempty(strip(content)) && return ""
