@@ -111,6 +111,7 @@ function loadapp( path::String = ".";
     Genie.config.watch && @async Genie.Watch.watch(path)
     autostart && (Core.eval(context, :(up())))
   elseif isfile(joinpath(path, Genie.ROUTES_FILE_NAME)) || isfile(joinpath(path, Genie.APP_FILE_NAME))
+    cd(path) # the loader resolves the app's files against the current directory
     genie(context = context) # load the app
   else
     error("Couldn't find a Genie app file in $path (bootstrap.jl, routes.jl or app.jl).")
