@@ -818,12 +818,15 @@ function extract_get_params(uri::HTTP.URIs.URI, params::Params) :: Bool
           push!(params.collection[k], v)
           params.collection[PARAMS_GET_KEY][k] = params.collection[k]
         else
+          bracket_keys(string(k), v, params)
           params.collection[k] = params.collection[PARAMS_GET_KEY][k] = v
         end
       end
 
     else # no array values
       for (k,v) in HTTP.URIs.queryparams(uri)
+        bracket_keys(k, v, params)
+
         k = Symbol(k)
         params.collection[k] = params.collection[PARAMS_GET_KEY][k] = v
       end
@@ -847,6 +850,7 @@ function extract_post_params(req::HTTP.Request, params::Params) :: Nothing
 
     for (k, v) in input.post
       nested_keys(k, v, params)
+      bracket_keys(k, v, params)
 
       k = Symbol(k)
       params.collection[k] = params.collection[PARAMS_POST_KEY][k] = v
@@ -978,6 +982,36 @@ function nested_keys(k::String, v, params::Params) :: Nothing
       params.collection[nested_val_key][Symbol(parts[2])] = v
     end
   end
+
+  nothing
+end
+
+
+"""
+    bracket_keys(k::AbstractString, v, params::Params) :: Nothing
+
+Utility function to process keys in bracket notation, like `a[0][b]`, and set them up in `params` as nested `Dict`s,
+so that the value is available as `params(:a)[0][:b]`. Numeric parts are used as `Int` keys, the rest as `Symbol`s.
+"""
+function bracket_keys(k::AbstractString, v, params::Params) :: Nothing
+  m = match(r"^([^\[\]]+)((?:\[[^\[\]]+\])+)$", k)
+  m === nothing && return nothing
+
+  nested_val_key = Symbol(m.captures[1])
+  parts = Any[all(isdigit, p.captures[1]) ? something(tryparse(Int, p.captures[1]), Symbol(p.captures[1])) : Symbol(p.captures[1])
+              for p in eachmatch(r"\[([^\[\]]+)\]", m.captures[2])]
+
+  haskey(params.collection, nested_val_key) || (params.collection[nested_val_key] = Dict())
+  nested_val = params.collection[nested_val_key]
+
+  # only `Dict{Any,Any}` is written to, so the typed collections of the request (`:GET`, `:POST`, etc) can't be altered
+  for part in parts[1:end-1]
+    isa(nested_val, Dict{Any,Any}) || return nothing
+    haskey(nested_val, part) || (nested_val[part] = Dict())
+    nested_val = nested_val[part]
+  end
+
+  isa(nested_val, Dict{Any,Any}) && (nested_val[parts[end]] = v)
 
   nothing
 end
