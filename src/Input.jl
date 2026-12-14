@@ -246,6 +246,8 @@ function get_multiform_parts!(http_data::Vector{UInt8}, formParts::Array{HttpFor
 
         testIndex = testIndex + 1
       end
+
+      foundBoundary = testIndex == boundaryLength
     end
 
     # Check if this boundary is the final one
