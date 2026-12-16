@@ -273,12 +273,39 @@ end
 
 
 """
+    cp_writable(src::String, dst::String; kwargs...) :: Nothing
+
+Copies `src` to `dst` like `cp`, then makes every copied file writable by its owner.
+"""
+function cp_writable(src::String, dst::String; kwargs...) :: Nothing
+  cp(src, dst; kwargs...)
+
+  if isdir(dst)
+    for (root, _, files) in walkdir(dst), f in files
+      make_writable(joinpath(root, f))
+    end
+  else
+    make_writable(dst)
+  end
+
+  nothing
+end
+
+
+function make_writable(path::String) :: Nothing
+  islink(path) || chmod(path, filemode(path) | 0o200)
+
+  nothing
+end
+
+
+"""
     fullstack_app(app_name::String) :: Nothing
 
 Writes the files necessary to create a full stack Genie app.
 """
 function fullstack_app(app_name::String, app_path::String = ".") :: Nothing
-  cp(joinpath(@__DIR__, "..", NEW_APP_PATH), app_path)
+  cp_writable(joinpath(@__DIR__, "..", NEW_APP_PATH), app_path)
 
   scaffold(app_name, app_path)
 
@@ -319,7 +346,7 @@ function scaffold(app_name::String, app_path::String = "") :: Nothing
   for f in [Genie.config.path_src, GENIE_FILE_NAME, Genie.ROUTES_FILE_NAME,
             ".gitattributes", ".gitignore", ".env.example"]
     try
-      cp(joinpath(@__DIR__, "..", NEW_APP_PATH, f), joinpath(app_path, f))
+      cp_writable(joinpath(@__DIR__, "..", NEW_APP_PATH, f), joinpath(app_path, f))
     catch ex
     end
   end
@@ -339,7 +366,7 @@ function microstack_app(app_name::String, app_path::String = ".") :: Nothing
   isdir(app_path) || mkpath(app_path)
 
   for f in [Genie.config.path_bin, Genie.config.path_config, Genie.config.server_document_root]
-    cp(joinpath(@__DIR__, "..", NEW_APP_PATH, f), joinpath(app_path, f))
+    cp_writable(joinpath(@__DIR__, "..", NEW_APP_PATH, f), joinpath(app_path, f))
   end
 
   scaffold(app_name, app_path)
@@ -354,7 +381,7 @@ end
 Writes the files used for rendering resources using the MVC stack and the Genie templating system.
 """
 function mvc_support(app_path::String = ".") :: Nothing
-  cp(joinpath(@__DIR__, "..", NEW_APP_PATH, Genie.config.path_app), joinpath(app_path, Genie.config.path_app))
+  cp_writable(joinpath(@__DIR__, "..", NEW_APP_PATH, Genie.config.path_app), joinpath(app_path, Genie.config.path_app))
 
   # the validation helper needs SearchLight, so it is kept only in apps with DB support
   isfile(joinpath(app_path, Genie.config.path_initializers, Genie.SEARCHLIGHT_INITIALIZER_FILE_NAME)) ||
@@ -372,7 +399,7 @@ Writes files used for interacting with the SearchLight ORM.
 function db_support(app_path::String = ".", include_env::Bool = true, add_dependencies::Bool = true;
                     testmode::Bool = false, dbadapter::Union{String,Symbol,Nothing} = nothing, interactive::Bool = true)
 
-  cp(joinpath(@__DIR__, "..", NEW_APP_PATH, Genie.config.path_db), joinpath(app_path, Genie.config.path_db), force = true)
+  cp_writable(joinpath(@__DIR__, "..", NEW_APP_PATH, Genie.config.path_db), joinpath(app_path, Genie.config.path_db), force = true)
 
   db_intializer(app_path, include_env)
 
@@ -387,8 +414,8 @@ function db_intializer(app_path::String = ".", include_env::Bool = false)
 
   if !isfile(initializer_path)
     ispath(initializers_dir) || mkpath(initializers_dir)
-    include_env && cp(joinpath(@__DIR__, "..", NEW_APP_PATH, Genie.config.path_env), joinpath(app_path, Genie.config.path_env), force = true)
-    cp(source_path, initializer_path)
+    include_env && cp_writable(joinpath(@__DIR__, "..", NEW_APP_PATH, Genie.config.path_env), joinpath(app_path, Genie.config.path_env), force = true)
+    cp_writable(source_path, initializer_path)
   end
 end
 
