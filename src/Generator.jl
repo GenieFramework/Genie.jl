@@ -510,7 +510,7 @@ function install_app_dependencies(app_path::String = "."; testmode::Bool = false
 
   pkgs = ["Dates", "Logging", "Inflector"]
 
-  testmode ? Pkg.develop("Genie", io = devnull) : Pkg.add(genie_pkgspec())
+  testmode ? Pkg.develop(path = pkgdir(Genie), io = devnull) : Pkg.add(genie_pkgspec())
 
   Pkg.add(pkgs, io = devnull)
 

@@ -6,6 +6,11 @@
 
     testdir = pwd()
     using Pkg
+
+    # Pkg.develop clones into the shared dev directory; use a private one so that test items
+    # running in parallel don't clone into the same folder at the same time
+    olddevdir = get(ENV, "JULIA_PKG_DEVDIR", nothing)
+    ENV["JULIA_PKG_DEVDIR"] = mktempdir()
     content = "Test OK!"
 
     workdir = Base.Filesystem.mktempdir()
@@ -37,6 +42,8 @@
 
     cd(testdir)
     Pkg.activate(".")
+
+    isnothing(olddevdir) ? delete!(ENV, "JULIA_PKG_DEVDIR") : (ENV["JULIA_PKG_DEVDIR"] = olddevdir)
   end;
 
 # end;
