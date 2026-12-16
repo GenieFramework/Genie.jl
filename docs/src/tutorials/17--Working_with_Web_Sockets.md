@@ -22,6 +22,34 @@ channel("/baz/bax", YourController.your_handler)
 
 The above `channel` definitions will handle websocket messages sent to `/foo/bar` and `/baz/bax`.
 
+A client reaches such a channel by sending a message whose channel and message name add up to the channel's path. From
+the browser, once the page has loaded `channels.js` (see below), `/foo/bar` is invoked with:
+
+```javascript
+Genie.WebChannels.sendMessageTo('foo', 'bar', 'Hello!')
+```
+
+### Listing the registered `channels`
+
+The channels defined with `channel` are kept by the `Router`, next to the routes, and are listed with `Router.channels()`:
+
+```julia
+julia> Genie.Router.channels()
+1-element Vector{Genie.Router.Channel}:
+ [WS] /foo/bar => #1 | :foo_bar
+```
+
+---
+
+**Heads up!**
+
+`Genie.WebChannels.channels()` is a different function. It returns the names of the subscription channels that
+clients have subscribed to (for example `"____"`, the default one), which are the names used with
+`Genie.WebChannels.broadcast` to push messages from the server. A channel defined with `channel("/foo/bar")` is a
+message handler, not a subscription, so it is never part of that list.
+
+---
+
 ## Setting up the client
 
 In order to enable WebSockets communication in the browser we need to load a JavaScript file. This is provided by Genie,

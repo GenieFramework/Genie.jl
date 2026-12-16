@@ -54,6 +54,13 @@ subscriptions() = lock(WEBCHANNELS_LOCK) do
   Dict(k => copy(v) for (k, v) in SUBSCRIPTIONS)
 end
 websockets() = map(c -> c.client, clients())
+
+"""
+    channels() :: Vector{ChannelName}
+
+The names of the subscription channels, i.e. the ones clients have subscribed to and which can be used with `broadcast`.
+The message handlers defined with `Genie.Router.channel` are not included -- these are listed by `Genie.Router.channels()`.
+"""
 channels() = lock(WEBCHANNELS_LOCK) do
   collect(keys(SUBSCRIPTIONS))
 end
