@@ -27,6 +27,34 @@ $ julia rest.jl
 
 If you run the above code in the REPL, there is no need to set up `run_as_server = true` or `up(async = false)` because the REPL will keep the Julia process running.
 
+## Arrays and matrices in JSON responses
+
+`json` serializes its argument with [JSON.jl](https://github.com/JuliaIO/JSON.jl). Multidimensional arrays keep their shape: a matrix is rendered as an array of arrays, one inner array per column.
+
+```julia
+using Genie, Genie.Renderer.Json
+
+m = [1 2 3; 4 5 6]
+
+route("/columns") do
+  json(m)                     # [[1,4],[2,5],[3,6]]
+end
+
+route("/rows") do
+  json(collect(eachrow(m)))   # [[1,2,3],[4,5,6]]
+end
+```
+
+If a response needs a different JSON serializer, build the string yourself and send it with `Genie.Renderer.respond` and the `:json` content type. The string is sent as it is, with the `application/json` header:
+
+```julia
+flat(a) = string("[", join(vec(a), ","), "]")
+
+route("/flat") do
+  Genie.Renderer.respond(flat(m), :json)   # [1,4,2,5,3,6]
+end
+```
+
 ## Accepting JSON payloads
 
 One common requirement when exposing APIs is to accept `POST` payloads. That is, requests over `POST`, with a request body as a JSON encoded object. We can build an echo service like this:
