@@ -268,7 +268,51 @@ end
 
 
 """
-Named Genie routes constructors.
+    route(path::String, action::Function; method = GET, named::Union{Symbol,Nothing} = nothing, context::Module = @__MODULE__) :: Route
+    route(action::Function, path::String; method = GET, named::Union{Symbol,Nothing} = nothing, context::Module = @__MODULE__) :: Route
+    route(r::Route) :: Route
+
+Defines a route: requests for `path` made with the HTTP `method` are handled by calling `action`, and the value it
+returns is sent as the response. The route is registered with the router and returned.
+
+The method taking `action` as the first argument allows the `do` block syntax.
+
+# Arguments
+- `path::String`: the URI to match. A part starting with `:` is a route parameter: it matches any value, which the handler
+  reads with `params`. It can be restricted to a type, as in `:id::Int`, and the value is then converted to that type
+- `action::Function`: the function handling the request. It is called without arguments
+- `method`: the HTTP method to match, one of `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` or `HEAD` (default `GET`)
+- `named::Union{Symbol,Nothing}`: the name of the route, used to refer to it, for example when generating links with
+  `linkto`. If `nothing`, the name is built from the method and the path. Defining a route with the name of an existing
+  one replaces it
+- `context::Module`: the module where the types used in the route parameters are looked up
+
+# Examples
+```julia
+using Genie
+
+route("/hello") do
+  "Hello"
+end # the route is named :get_hello
+
+route("/hello", method = POST) do
+  "Hello from POST"
+end # the route is named :post_hello
+
+hi() = "Hi"
+route("/hi", hi)
+
+route("/customers/:customer_id/orders/:order_id", named = :customer_order) do
+  "Order \$(params(:order_id)) of customer \$(params(:customer_id))"
+end
+
+linkto(:customer_order, customer_id = 10, order_id = 20) # "/customers/10/orders/20"
+
+# matches /multiply/6/7 but not /multiply/6/abc
+route("/multiply/:x::Int/:y::Int") do
+  "\$(params(:x) * params(:y))"
+end
+```
 """
 function route(action::Function, path::String; method = GET, named::Union{Symbol,Nothing} = nothing, context::Module = @__MODULE__) :: Route
   route(path, action, method = method, named = named, context = context)
@@ -289,7 +333,33 @@ end
 
 
 """
-Named Genie channels constructors.
+    channel(path::String, action::Function; named::Union{Symbol,Nothing} = nothing) :: Channel
+    channel(action::Function, path::String; named::Union{Symbol,Nothing} = nothing) :: Channel
+
+Defines a channel, the WebSockets counterpart of a route: messages sent to `path` over a WebSocket connection are
+handled by calling `action`, and the value it returns is sent back to the client. The channel is registered with the
+router and returned.
+
+The method taking `action` as the first argument allows the `do` block syntax.
+
+# Arguments
+- `path::String`: the path to match, made of the channel and the name of the message, as in `"/chat/message"`
+- `action::Function`: the function handling the message. It is called without arguments
+- `named::Union{Symbol,Nothing}`: the name of the channel. If `nothing`, the name is built from the path. Defining a
+  channel with the name of an existing one replaces it
+
+# Examples
+```julia
+using Genie
+
+channel("/chat/message") do
+  "received"
+end # the channel is named :chat_message
+
+channel("/chat/join", named = :join_chat) do
+  "joined"
+end
+```
 """
 function channel(action::Function, path::String; named::Union{Symbol,Nothing} = nothing) :: Channel
   channel(path, action, named = named)

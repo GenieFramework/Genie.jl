@@ -72,6 +72,8 @@ https://github.com/GenieFramework/Genie.jl/assets/5058397/627dcda0-bb13-49f9-882
 - `add_fileroute()`: support kwargs `chache_control`and `headers`, new method to overwrite cache settings for single routes/files.
 - 🧪 **Faster, more isolated tests** — the test suite moved to `TestItems.jl`.
 
+The changes in each version are listed on the [releases page](https://github.com/GenieFramework/Genie.jl/releases).
+
 ### **Features of Genie.jl**
 
 🛠**Genie Router:** Genie has a really powerful

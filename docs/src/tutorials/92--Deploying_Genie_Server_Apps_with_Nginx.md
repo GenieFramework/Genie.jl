@@ -161,3 +161,38 @@ sudo certbot --nginx
 
 Note that this step will check for ownernship of the `test.com` domain mentionned in the nginx config file. For that
 validation to succeed, it requires to have the `A` record for the domain set to `123.123.123.123`.
+
+## Proxying WebSockets
+
+Apps that use WebSockets (see [Working with Web Sockets](17--Working_with_Web_Sockets.md)) need two more settings in
+the nginx config. With the default settings Genie accepts WebSocket connections on the same port as the regular requests:
+the browser sends a HTTP request asking to upgrade the connection. Nginx does not forward the `Upgrade` and `Connection`
+headers of such a request to the proxied app unless told to, so the connection is never upgraded.
+
+To pass them on, add a `map` block above the `server` block of `my-genie-app` and set the headers in the `location /`
+block:
+
+```nginx
+map $http_upgrade $connection_upgrade {
+  default upgrade;
+  ''      close;
+}
+
+server {
+  # listen, server_name, root and index stay the same
+
+  location / {
+      proxy_pass http://localhost:8000/;
+      proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection $connection_upgrade;
+  }
+
+  # the other location blocks stay the same
+}
+```
+
+Then restart nginx as before. This is the setup described in the
+[nginx documentation for WebSocket proxying](https://nginx.org/en/docs/http/websocket.html), which also explains that
+nginx closes a proxied connection on which the app has sent no data for 60 seconds, and how to change that with
+`proxy_read_timeout`.

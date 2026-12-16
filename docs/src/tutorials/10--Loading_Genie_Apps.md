@@ -118,3 +118,28 @@ In order to start the web server execute
 julia> up()
 ```
 
+
+## Setting the host and the port of the web server
+
+The host and the port on which the web server listens are taken from the following places. When a value is set in more
+than one of them, the one higher up in the list wins:
+
+1. the arguments passed to `up`, for example `up(9000, "0.0.0.0")`;
+2. the `GENIE_HOST` and `PORT` variables set in the app's `.env` file, if there is one;
+3. the `GENIE_HOST` and `PORT` environment variables;
+4. the `server_host` and `server_port` settings in the configuration file of the active environment, for example
+   `config/env/dev.jl`;
+5. Genie's defaults, which are `127.0.0.1` and `8000`.
+
+The environment variables are read when the app is loaded, so they need to be set before starting it:
+
+```sh
+GENIE_HOST=0.0.0.0 PORT=9000 bin/server
+```
+
+---
+**HEADS UP**
+
+The host is read from `GENIE_HOST`. A variable named `HOST` is ignored.
+
+---
