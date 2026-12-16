@@ -6,6 +6,7 @@ import OrderedCollections: LittleDict
 Reexport.@reexport using Genie
 Reexport.@reexport using Genie.Renderer
 Reexport.@reexport using HttpCommon
+import Genie: Headers
 
 
 const DEFAULT_LAYOUT_FILE = :app

@@ -33,10 +33,10 @@ include("Cookies.jl")
 include("Input.jl")
 include("JSONParser.jl")
 include("Router.jl")
+include("Headers.jl")
 include("Renderer.jl")
 include("WebChannels.jl")
 include("WebThreads.jl")
-include("Headers.jl")
 include("Assets.jl")
 include("Server.jl")
 include("Commands.jl")
@@ -50,6 +50,7 @@ export up, down
 @reexport using .Util
 @reexport using .Router
 @reexport using .Loader
+import Base: download
 
 const assets_config = Genie.Assets.assets_config
 
