@@ -56,6 +56,7 @@ is_static_file
 to_uri
 escape_resource_path
 serve_static_file
+download
 preflight_response
 response_mime
 file_path
