@@ -110,6 +110,17 @@ function dev_version(source::String) :: Union{String,Nothing}
   end
 end
 
+# The active project's dependencies, or none when its manifest is not
+# resolved: an app built with PackageCompiler ships a Project.toml only.
+function dependencies()
+  try
+    Pkg.dependencies()
+  catch ex
+    ex isa Pkg.Types.PkgError || rethrow()
+    Dict{Base.UUID,Pkg.API.PackageInfo}()
+  end
+end
+
 """
     package_version(package::Union{Module,String}) :: String
 
@@ -133,7 +144,7 @@ function package_version(package::Union{Module,String}) :: String
   name = isa(package, Module) ? String(nameof(package)) : package
   endswith(name, ".jl") && (name = String(name[1:end-3]))
 
-  pkg_dict = filter(x -> x.second.name == name, Pkg.dependencies())
+  pkg_dict = filter(x -> x.second.name == name, dependencies())
   if !isempty(pkg_dict)
     dep = first(pkg_dict)[2]
     if dep.is_tracking_path
