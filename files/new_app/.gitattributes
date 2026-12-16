@@ -4,3 +4,6 @@ public/* linguist-vendored
 * text=auto
 *.sh text eol=lf
 *.conf text eol=lf
+bin/repl text eol=lf
+bin/server text eol=lf
+bin/runtask text eol=lf
