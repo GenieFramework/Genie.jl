@@ -66,11 +66,11 @@ Now if we access <http://localhost:8000/sum/2/3> we should see `5`
 
 ## Handling query params
 
-Query params, which look like `...?foo=bar&baz=2` are automatically unpacked by Genie and placed into the `params` collection. For example:
+Query params, which look like `...?foo=bar&baz=2` are automatically unpacked by Genie and placed into the `params()` collection. For example:
 
 ```julia
 julia> route("/sum/:x::Int/:y::Int") do
-         params(:x) + params(:y) + parse(Int, get(params, :initial_value, "0"))
+         params(:x) + params(:y) + parse(Int, get(params(), :initial_value, "0"))
        end
 ```
 

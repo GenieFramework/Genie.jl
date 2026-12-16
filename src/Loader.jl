@@ -216,7 +216,10 @@ end
 Recursively includes all files that match the configured filters from `root_dir` into `context`.
 
 Arguments mirror the exported `autoload` helpers used by Genie when loading `lib`, `helpers`, `routes`, etc.:
-  * `context` – module where the files will be brought in (defaults to the app module);
+  * `context` – module where the files will be brought in. Defaults to `Main.UserApp` when it is defined (apps created
+    with `Genie.Generator.newapp`), otherwise to `Genie.Loader`. When calling `autoload` from your own module, pass it
+    explicitly, e.g. `Genie.Loader.autoload("controllers", context = @__MODULE__)`, so that the loaded modules can be
+    reached with `using .MyController`;
   * `skipdirs`/`namematch`/`skipmatch` – fine-grained filters to limit which directories or files are traversed;
   * `autoload_file`/`autoload_ignore_file` – names of the files that drive ordered loading or global exclusions.
 
