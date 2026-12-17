@@ -367,6 +367,31 @@ end
 
 
 """
+    strip_base_path!(req::HTTP.Request; base_path::AbstractString = Genie.config.base_path) :: HTTP.Request
+
+Removes `base_path` from the beginning of the request's target, so that requests forwarded by a reverse proxy
+together with the path prefix match the app's routes and static files. Targets outside of `base_path` are left untouched.
+"""
+function strip_base_path!(req::HTTP.Request; base_path::AbstractString = Genie.config.base_path) :: HTTP.Request
+  prefix = "/" * strip(base_path, '/')
+  prefix == "/" && return req
+
+  startswith(req.target, prefix) || return req
+  rest = chopprefix(req.target, prefix)
+
+  if isempty(rest)
+    req.target = "/"
+  elseif startswith(rest, '?')
+    req.target = "/" * rest
+  elseif startswith(rest, '/')
+    req.target = String(rest)
+  end
+
+  req
+end
+
+
+"""
     handle_request(req::HTTP.Request, res::HTTP.Response) :: HTTP.Response
 
 Http server handler function - invoked when the server gets a request.
@@ -377,6 +402,8 @@ function handle_request(req::HTTP.Request, res::HTTP.Response; stream::Union{HTT
   catch ex
     @error ex
   end
+
+  Genie.config.base_path_strip && strip_base_path!(req)
 
   try
     Genie.Headers.set_headers!(req, res, Genie.Router.route_request(req, res; stream))
