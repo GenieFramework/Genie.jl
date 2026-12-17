@@ -122,6 +122,7 @@ julia> channel("/foo/bar") do
 ```
 
 📃 **Templating:** Built-in templates support for `HTML`, `JSON`, `Markdown`, `JavaScript` views.
+   - **Custom Error Layouts:** Configure `Genie.config.error_layout` to wrap 404/500 pages in your application layout (useful for Legal/Privacy links).
 
 🔐 **Authentication:** Easy to add database backed authentication for restricted area of a website.
 

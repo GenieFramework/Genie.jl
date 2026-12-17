@@ -1191,7 +1191,7 @@ end
 Returns a 500 error response as an HTML doc.
 """
 function Genie.Router.error(error_message::String, ::Type{MIME"text/html"}, ::Val{500}; error_info::String = "") :: HTTP.Response
-  serve_error_file(500, error_message, error_info = error_info)
+  serve_error_page(500, error_message, error_info = error_info)
 end
 
 
@@ -1201,7 +1201,7 @@ end
 Returns a 404 error response as an HTML doc.
 """
 function Genie.Router.error(error_message::String, ::Type{MIME"text/html"}, ::Val{404}; error_info::String = "") :: HTTP.Response
-  serve_error_file(404, error_message, error_info = error_info)
+  serve_error_page(404, error_message, error_info = error_info)
 end
 
 
@@ -1211,7 +1211,7 @@ end
 Returns an error response as an HTML doc.
 """
 function Genie.Router.error(error_code::Int, error_message::String, ::Type{MIME"text/html"}; error_info::String = "") :: HTTP.Response
-  serve_error_file(error_code, error_message, error_info = error_info)
+  serve_error_page(error_code, error_message, error_info = error_info)
 end
 
 
@@ -1272,6 +1272,34 @@ function serve_error_file(error_code::Int, error_message::String = ""; error_inf
   catch ex
     @error ex
     HTTP.Response(error_code, ["Content-Type"=>"text/html"], body = "Error $page_code: $error_message")
+  end
+end
+
+
+"""
+    serve_error_page(error_code::Int, error_message::String = ""; error_info::String = "") :: HTTP.Response
+
+Renders the HTML error page for `error_code`. If `Genie.config.error_layout` is set, the view
+`<path_resources>/errors/views/error_<error_code>.jl.html` (by default `app/resources/errors/views/`) is rendered inside that layout,
+with the variables `error_code`, `error_message` and `error_info`. As with the default 500 page, the message and info of a
+500 error are only passed to the view in development mode.
+
+Falls back to the default error page if no layout is configured or if the view or the layout can not be rendered.
+"""
+function serve_error_page(error_code::Int, error_message::String = ""; error_info::String = "") :: HTTP.Response
+  layout = Genie.config.error_layout
+  layout === nothing && return serve_error_file(error_code, error_message; error_info)
+
+  try
+    # don't expose internals of server errors outside of development, as the default 500 page does
+    hide = error_code == 500 && ! Genie.Configuration.isdev()
+
+    html(:errors, Symbol("error_$(error_code)");
+          layout, context = @__MODULE__, status = error_code,
+          error_code, error_message = hide ? "" : error_message, error_info = hide ? "" : error_info)
+  catch ex
+    @warn "Rendering the error page $error_code with the layout `$layout` failed, serving the default error page" exception = (ex, catch_backtrace())
+    serve_error_file(error_code, error_message; error_info)
   end
 end
 

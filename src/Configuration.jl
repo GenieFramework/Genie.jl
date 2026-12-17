@@ -187,6 +187,7 @@ App configuration - sets up the app's defaults. Individual options are overwritt
 - `server_ws_handler_mode::Symbol`: same as server_handler_mode for websockets
 - `base_path::String`: the path prefix under which the app is exposed, for example by a reverse proxy (default ""). It is prepended to generated links and asset URLs
 - `base_path_strip::Bool`: if `true`, `base_path` is also removed from the path of incoming requests before routing and static file serving, for reverse proxies that forward the prefix (default `false`; can be set with the `BASEPATH_STRIP` environment variable)
+- `error_layout::Union{Symbol,String,Nothing}`: the layout in which the HTML error pages are rendered, using the views `errors/views/error_<code>.jl.html`; `nothing` (default) serves the default error pages
 - `websockets_server::Bool`: if true, the websocket server is also started together with the web server
 - `websockets_port::Int`: the port for the websocket server (default `server_port`)
 - `initializers_folder::String`: the folder where the initializers are located (default "initializers/")
@@ -313,6 +314,8 @@ Base.@kwdef mutable struct Settings
   cdn_url::String                                     = "https://cdn.jsdelivr.net/gh/GenieFramework" # the URL of the CDN
   
   env_whitelist::Vector{Union{String, Regex}}         = Union{String, Regex}[]
+
+  error_layout::Union{Symbol,String,Nothing}          = nothing
 end
 
 end
