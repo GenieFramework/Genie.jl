@@ -34,6 +34,7 @@ const PARAMS_WS_CLIENT      = :WS_CLIENT
 const PARAMS_JSON_PAYLOAD   = :JSON_PAYLOAD
 const PARAMS_RAW_PAYLOAD    = :RAW_PAYLOAD
 const PARAMS_FILES          = :FILES
+const PARAMS_MULTIFILES     = :MULTIFILES
 const PARAMS_ROUTE_KEY      = :ROUTE
 const PARAMS_CHANNELS_KEY   = :CHANNEL
 const PARAMS_MIME_KEY       = :MIME
@@ -925,6 +926,7 @@ function extract_post_params(req::HTTP.Request, params::Params) :: Nothing
     end
 
     params.collection[PARAMS_FILES] = input.files
+    params.collection[PARAMS_MULTIFILES] = input.multifiles
   catch ex
     @error ex
   end
@@ -1072,6 +1074,7 @@ function setup_base_params(req::HTTP.Request = HTTP.Request(), res::Union{HTTP.R
   params[PARAMS_GET_KEY]       = Dict{Symbol,Any}()
 
   params[PARAMS_FILES]         = Dict{String,Genie.Input.HttpFile}()
+  params[PARAMS_MULTIFILES]    = Dict{String,Vector{Genie.Input.HttpFile}}()
 
   params
 end

@@ -45,3 +45,19 @@ up()
 ```
 
 Upon uploading a file and submitting the form, our app will display the file's stats.
+
+### Multiple files under the same input
+
+When a file input accepts multiple files (`<input type="file" name="yourfiles" multiple />`), all the files are sent
+under the same name. `filespayload(:yourfiles)` returns only the last one, while `multifilespayload(:yourfiles)` returns
+all of them, as a `Vector{HttpFile}`, in upload order.
+
+```julia
+route("/", method = POST) do
+  for file in multifilespayload(:yourfiles)
+    write(file)
+  end
+
+  "Uploaded $(length(multifilespayload(:yourfiles))) files"
+end
+```

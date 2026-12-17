@@ -6,6 +6,7 @@ CurrentModule = Requests
 jsonpayload
 rawpayload
 filespayload
+multifilespayload
 infilespayload
 Requests.write
 Requests.read
