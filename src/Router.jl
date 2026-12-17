@@ -1186,7 +1186,7 @@ end
 
 
 function is_default_favicon_request(req::HTTP.Request) :: Bool
-  req.method == GET && first(split(req.target, '?')) == "/favicon.ico"
+  req.method in (GET, HEAD) && first(split(req.target, '?')) == "/favicon.ico"
 end
 
 
