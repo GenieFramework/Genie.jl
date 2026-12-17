@@ -391,3 +391,23 @@ a path pointing outside of `root`, such as `/app/../Project.toml`, gets a `401`.
 
 Register one such route per folder to serve several of them. To move the document root itself, set
 `Genie.config.server_document_root` to the new folder instead.
+
+## Rendering error pages in the app layout
+
+By default, HTML error pages (404, 500, etc.) are served as standalone pages. To render them inside one of the app's layouts --
+for example to keep the header and the footer with the legal links -- set `Genie.config.error_layout` to the name of a layout
+in `app/layouts/` and provide a view per error code in `app/resources/errors/views/`:
+
+```julia
+Genie.config.error_layout = :app   # uses app/layouts/app.jl.html
+```
+
+```html
+<!-- app/resources/errors/views/error_404.jl.html -->
+<h1>Page not found</h1>
+<p>$(vars(:error_message))</p>
+```
+
+The views have access to the variables `error_code`, `error_message` and `error_info` through `vars`, e.g. `vars(:error_message)`. As with the default 500 page, the message and
+info of a 500 error are only passed to the view in development mode. If the view or the layout for an error can not be rendered,
+Genie logs a warning and serves the default error page instead.
