@@ -1292,6 +1292,8 @@ function serve_static_file(resource::String; root = Genie.config.server_document
   error(resource, response_mime(), Val(404))
 end
 
+serve_static_file(resource::AbstractString; kwargs...) = serve_static_file(String(resource); kwargs...)
+
 
 function serve_file(f::String) :: HTTP.Response
   fileheader = file_headers(f)
