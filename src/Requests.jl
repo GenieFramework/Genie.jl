@@ -281,7 +281,16 @@ function peer() :: NamedTuple{(:ip,:port), Tuple{String,String}}
 
   if haskey(task_local_storage(), :peer)
     try
-      (ip = string(task_local_storage(:peer)[1]), port = string(task_local_storage(:peer)[2]))
+      p = task_local_storage(:peer)
+      # HTTP.peeraddr returns a (host, port) tuple in HTTP.jl v1 and a socket address in v2 whose string
+      # representation is "ip:port" (or "[ip]:port" for IPv6)
+      if p isa Tuple
+        (ip = string(p[1]), port = string(p[2]))
+      else
+        addr = string(p)
+        i = findlast(':', addr)
+        (ip = strip(addr[1:i-1], ['[', ']']) |> string, port = addr[i+1:end])
+      end
     catch ex
       @error ex
       unset_peer

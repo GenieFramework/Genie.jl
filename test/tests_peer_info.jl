@@ -33,7 +33,8 @@
 
     @test Genie.config.features_peerinfo == true
     @test response.status == 200
-    @test_broken String(response.body) == "127.0.0.1-$PORT"
+    # the peer is the client: its IP and the (ephemeral) port of its connection
+    @test occursin(r"^127\.0\.0\.1-\d+$", String(response.body))
     Genie.config.features_peerinfo = false
   end;
 
