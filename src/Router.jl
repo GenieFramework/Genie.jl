@@ -59,7 +59,36 @@ call this from different threads at once — an unlocked `get!` here can
 corrupt the cache.
 """
 function cached_parse_route(path::String; context::Module)
-  Base.@lock ROUTE_CACHE_LOCK get!(ROUTE_CACHE, path, parse_route(path, context = context))
+  # the default must be computed lazily: `get!(dict, key, parse_route(...))` would parse on every call
+  Base.@lock ROUTE_CACHE_LOCK get!(() -> parse_route(path, context = context), ROUTE_CACHE, path)
+end
+
+const ROUTE_REGEX_CACHE = Dict{String,Regex}()
+const ROUTE_REGEX_CACHE_LOCK = ReentrantLock()
+
+"""
+    compiled_route_regex(parsed_route::AbstractString) :: Union{Regex,Nothing}
+
+Returns the compiled `Regex` (anchored at both ends) for a parsed route or channel, as returned by `parse_route`, and
+caches it. Building a `Regex` costs a few microseconds, which used to be paid for every route on every request.
+The cache holds one entry per distinct route, so it doesn't grow with the number of requests. Compiled `Regex` objects can
+be used from several threads at the same time. Returns `nothing` for an invalid route (which is not cached).
+"""
+function compiled_route_regex(parsed_route::AbstractString) :: Union{Regex,Nothing}
+  key = String(parsed_route)
+
+  Base.@lock ROUTE_REGEX_CACHE_LOCK begin
+    regex = get(ROUTE_REGEX_CACHE, key, nothing)
+    regex === nothing || return regex
+  end
+
+  regex = try
+    Regex("^" * key * "\$")
+  catch
+    return nothing
+  end
+
+  Base.@lock ROUTE_REGEX_CACHE_LOCK get!(ROUTE_REGEX_CACHE, key, regex)
 end
 
 request_mappings() = Dict{Symbol,Vector{String}}(
@@ -626,9 +655,8 @@ function match_routes(req::HTTP.Request, res::HTTP.Response, params::Params) :: 
     parsed_route, param_names, param_types = Genie.Configuration.isprod() ?
                                               cached_parse_route(r.path, context = r.context) :
                                                 parse_route(r.path, context = r.context)
-    regex_route = try
-      Regex("^" * parsed_route * "\$")
-    catch
+    regex_route = compiled_route_regex(parsed_route)
+    if regex_route === nothing
       @error "Invalid route $parsed_route"
 
       continue
@@ -725,7 +753,7 @@ function match_channels(req, msg::String, ws_client, params::Params) :: String
 
     haskey(payload, "payload") && (params.collection[:payload] = payload["payload"])
 
-    regex_channel = Regex("^" * parsed_channel * "\$")
+    regex_channel = something(compiled_route_regex(parsed_channel), Regex("^" * parsed_channel * "\$")) # the latter throws for an invalid channel
 
     (! occursin(regex_channel, uri)) && continue
 
