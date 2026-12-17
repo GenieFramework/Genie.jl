@@ -60,3 +60,41 @@ end
 
   Genie.Router.delete!(:app_favicon)
 end
+
+@testitem "Default favicon through route_request" setup=[GenieTestSetup] begin
+  using Genie, HTTP
+
+  bundled = read(joinpath(pkgdir(Genie), "files", "new_app", "public", "favicon.ico"))
+
+  removed_routes = filter(r -> r.path == "/favicon.ico", Genie.Router.routes())
+  foreach(r -> Genie.Router.delete!(r.name), removed_routes)
+
+  original_docroot = Genie.config.server_document_root
+  Genie.config.server_document_root = mktempdir()
+
+  try
+    # calls the router directly, without a server
+    request(method, target) = Genie.Router.route_request(HTTP.Request(method, target), HTTP.Response())
+
+    response = request("GET", "/favicon.ico")
+    @test response.status == 200
+    @test Vector{UInt8}(response.body) == bundled
+
+    response = request("HEAD", "/favicon.ico?v=2")
+    @test response.status == 200
+    @test isempty(response.body)
+
+    @test request("GET", "/img/favicon.ico").status == 404
+    @test request("POST", "/favicon.ico").status == 404
+
+    route("/favicon-route-request", named = :favicon_route_request) do
+      "matched"
+    end
+
+    @test String(request("GET", "/favicon-route-request").body) == "matched"
+    Genie.Router.delete!(:favicon_route_request)
+  finally
+    Genie.config.server_document_root = original_docroot
+    foreach(Genie.Router.route, removed_routes)
+  end
+end
