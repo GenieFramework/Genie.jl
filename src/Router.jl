@@ -193,10 +193,13 @@ function route_request(req::HTTP.Request, res::HTTP.Response; stream::Union{HTTP
   end
 
   matched_route = match_routes(req, res, params)
-  res = matched_route === nothing ?
-    (is_default_favicon_request(req) ? serve_file(default_favicon_path()) :
-      error(req.target, response_mime(params.collection), Val(404))) :
-      run_route(matched_route)
+  res = if matched_route !== nothing
+    run_route(matched_route)
+  elseif is_default_favicon_request(req)
+    serve_file(default_favicon_path())
+  else
+    error(req.target, response_mime(params.collection), Val(404))
+  end
 
   if res.status == 404 && req.method == OPTIONS
     res = preflight_response()
