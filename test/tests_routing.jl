@@ -13,6 +13,9 @@
 
     @test response.status == 200
     @test String(response.body) == "/✔/🧞/♥/❤"
+
+    # don't leave a catch-all route behind for the test items sharing this process
+    Genie.Router.delete!(:emoji_routing_with_params)
   end;
 
   @testitem "Emoji routing ✔" setup=[GenieTestSetup] begin
@@ -47,7 +50,7 @@
 
   @testitem "Emoji routing with params" setup=[GenieTestSetup] begin
     using Genie, Genie.Requests
-    route("/:check/:genie/:smallheart/:bigheart") do
+    route("/:check/:genie/:smallheart/:bigheart", named = :emoji_routing_with_params) do
       "/$(payload(:check))/$(payload(:genie))/$(payload(:smallheart))/$(payload(:bigheart))"
     end
 
