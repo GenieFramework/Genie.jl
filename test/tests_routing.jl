@@ -64,18 +64,42 @@
   @testitem "Exact routes take priority over routes with params" setup=[GenieTestSetup] begin
     using Genie, Genie.Router
 
-    route("/projects/new") do
+    route("/projects/new", named = :exact_projects_new) do
       "new project"
     end
 
-    route("/projects/:id") do
+    route("/projects/:id", named = :exact_projects_id) do
       "project $(params(:id))"
     end
 
-    @test String(HTTP.request("GET", "http://127.0.0.1:$PORT/projects/new").body) == "new project"
-    @test String(HTTP.request("GET", "http://127.0.0.1:$PORT/projects/new/").body) == "new project"
-    @test String(HTTP.request("GET", "http://127.0.0.1:$PORT/projects/new?a=b").body) == "new project"
-    @test String(HTTP.request("GET", "http://127.0.0.1:$PORT/projects/42").body) == "project 42"
+    # the order of the other routes is unchanged: the newest matching route wins
+    route("/overlap/:a", named = :exact_overlap_a) do
+      "a $(params(:a))"
+    end
+
+    route("/overlap/:b", named = :exact_overlap_b) do
+      "b $(params(:b))"
+    end
+
+    # only routes of the requested method are considered
+    route("/projects/new", method = POST, named = :exact_projects_new_post) do
+      "created"
+    end
+
+    try
+      body(path; method = "GET") = String(HTTP.request(method, "http://127.0.0.1:$PORT$path").body)
+
+      @test body("/projects/new") == "new project"
+      @test body("/projects/new/") == "new project"
+      @test body("/projects/new?a=b") == "new project"
+      @test body("/projects/42") == "project 42"
+      @test body("/overlap/1") == "b 1"
+      @test body("/projects/new"; method = "POST") == "created"
+    finally
+      for name in (:exact_projects_new, :exact_projects_id, :exact_overlap_a, :exact_overlap_b, :exact_projects_new_post)
+        Genie.Router.delete!(name)
+      end
+    end
   end;
 
 # end

@@ -548,8 +548,13 @@ function match_routes(req::HTTP.Request, res::HTTP.Response, params::Params) :: 
   endswith(req.target, "/") && req.target != "/" && (req.target = req.target[1:end-1])
   unescaped_path = get_unescaped_path(req.target)
 
-  # routes whose path is literally the requested path are tried before pattern routes
-  for r in sort!(routes(), by = r -> strip(r.path, '/') != strip(unescaped_path, '/'))
+  # routes whose path is literally the requested path are tried before the others, which keep their order
+  candidates = routes()
+  requested_path = strip(unescaped_path, '/')
+  exact_routes = filter(r -> strip(r.path, '/') == requested_path, candidates)
+  isempty(exact_routes) || (candidates = vcat(exact_routes, candidates))
+
+  for r in candidates
     # method must match but we can also handle HEAD requests with GET routes
     (r.method == req.method) || (r.method == GET && req.method == HEAD) || continue
 
