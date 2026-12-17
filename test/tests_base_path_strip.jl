@@ -94,3 +94,33 @@ end
   @test target("/a/b/c", "") == "/a/b/c"
   @test target("/a/b/c", "/") == "/a/b/c"
 end
+
+
+@testitem "BASEPATH_STRIP environment variable sets base_path_strip" setup=[GenieTestSetup] begin
+  saved = get(ENV, "BASEPATH_STRIP", nothing)
+
+  try
+    for (value, expected) in (("true", true), ("1", true), (" Yes ", true), ("on", true),
+                              ("false", false), ("0", false), ("no", false), ("off", false), ("nonsense", false))
+      Genie.config.base_path_strip = ! expected
+      ENV["BASEPATH_STRIP"] = value
+      Genie.Loader.importenv()
+      @test Genie.config.base_path_strip == expected
+    end
+
+    # an empty value leaves the setting untouched
+    Genie.config.base_path_strip = true
+    ENV["BASEPATH_STRIP"] = ""
+    Genie.Loader.importenv()
+    @test Genie.config.base_path_strip == true
+
+    # without the variable the setting is untouched too
+    delete!(ENV, "BASEPATH_STRIP")
+    Genie.config.base_path_strip = true
+    Genie.Loader.importenv()
+    @test Genie.config.base_path_strip == true
+  finally
+    Genie.config.base_path_strip = false
+    isnothing(saved) ? delete!(ENV, "BASEPATH_STRIP") : (ENV["BASEPATH_STRIP"] = saved)
+  end
+end

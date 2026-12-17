@@ -167,6 +167,13 @@ Genie.config.base_path_strip = true
 
 With this setting a request for `/myapp/hello` is handled by the route defined as `/hello`.
 
+Both settings can also be given through the `BASEPATH` and `BASEPATH_STRIP` environment variables, which is convenient
+for containerised deployments (`BASEPATH_STRIP` accepts `true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`):
+
+```bash
+BASEPATH=/myapp BASEPATH_STRIP=true julia --project app.jl
+```
+
 ## Enable HTTPS
 
 To enable HTTPS, a site-certificate will be needed for the domain on which the site will be served.

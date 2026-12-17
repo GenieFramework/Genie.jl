@@ -24,6 +24,8 @@ function importenv()
   haskey(ENV, "WSEXPHOST") && (! isempty(ENV["WSEXPHOST"])) && (Genie.config.websockets_exposed_host = ENV["WSEXPHOST"])
   haskey(ENV, "WSBASEPATH") && (Genie.config.websockets_base_path = ENV["WSBASEPATH"])
   haskey(ENV, "BASEPATH") && (Genie.config.base_path = ENV["BASEPATH"])
+  haskey(ENV, "BASEPATH_STRIP") && (! isempty(strip(ENV["BASEPATH_STRIP"]))) &&
+    (Genie.config.base_path_strip = lowercase(strip(ENV["BASEPATH_STRIP"])) in ("1", "true", "yes", "on"))
 
   nothing
 end
