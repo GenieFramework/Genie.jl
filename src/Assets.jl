@@ -894,7 +894,7 @@ function favicon_support() :: String
   Router.route("/favicon.ico") do
     Genie.Renderer.respond(
       Genie.Renderer.WebRenderable(
-        body = embedded(joinpath(@__DIR__, "..", "files", "new_app", "public", "favicon.ico") |> normpath |> abspath),
+        body = embedded(Router.default_favicon_path()),
         content_type = :favicon
       )
     )

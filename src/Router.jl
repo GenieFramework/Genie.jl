@@ -223,9 +223,13 @@ function route_request(req::HTTP.Request, res::HTTP.Response; stream::Union{HTTP
   end
 
   matched_route = match_routes(req, res, params)
-  res = matched_route === nothing ?
-    error(req.target, response_mime(params.collection), Val(404)) :
-      run_route(matched_route)
+  res = if matched_route !== nothing
+    run_route(matched_route)
+  elseif is_default_favicon_request(req)
+    serve_file(default_favicon_path())
+  else
+    error(req.target, response_mime(params.collection), Val(404))
+  end
 
   if res.status == 404 && req.method == OPTIONS
     res = preflight_response()
@@ -1274,6 +1278,21 @@ end
 
 function bundles_path() :: String
   joinpath(@__DIR__, "..", "files", "static") |> normpath |> abspath
+end
+
+
+"""
+    default_favicon_path() :: String
+
+Path to the favicon bundled with Genie, served when the app does not provide its own.
+"""
+function default_favicon_path() :: String
+  joinpath(@__DIR__, "..", "files", "new_app", "public", "favicon.ico") |> normpath |> abspath
+end
+
+
+function is_default_favicon_request(req::HTTP.Request) :: Bool
+  req.method in (GET, HEAD) && first(split(req.target, '?')) == "/favicon.ico"
 end
 
 
