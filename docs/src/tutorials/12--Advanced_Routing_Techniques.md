@@ -42,12 +42,36 @@ You can just navigate to <http://127.0.0.1:8000/bye> -- the route is instantly a
 ---
 **HEADS UP**
 
-The routes are matched from newest to oldest. This means that you can define a new route to overwrite a previously defined one.
+Exact literal paths are tried first, regardless of registration order. For example, `/projects/new` takes precedence
+over `/projects/:id` for a request to `/projects/new`. Leading and trailing slashes are ignored when identifying exact
+paths, and the request method must match (a `GET` route can also handle `HEAD`).
 
-Genie's router won't match the most specific rule, but the first matching one. So if, for example, you register a route
-to match `/*`, it will handle all the requests, even if you have previously defined more specific routes. As a side-note,
- you can use this technique to temporarily divert all users to a maintenance page (which you can later remove by deleting
- the route using `Router.delete!(:route_name)`).
+Among the remaining matching routes, the newest registered route wins. Dynamic routes are not otherwise ranked by
+specificity. A catch-all such as `/*` can therefore override older dynamic routes, but not an exact literal route.
+
+Since Genie 6.5, this precedence also applies when the dynamic route was registered after the literal route. To find
+potentially affected same-method routes in an application, run the following after registering its routes:
+
+```julia
+using Genie
+
+function shadowed_literals(rs = Genie.Router.routes(reversed = false))
+  out = Tuple{String,String,String}[]
+  for (i, literal) in enumerate(rs)
+    occursin(r"[:*#]", literal.path) && continue
+    for pattern in @view rs[i+1:end]
+      pattern.method == literal.method || continue
+      regex = Regex("^" * Genie.Router.parse_route(pattern.path, context = pattern.context)[1] * "\$")
+      occursin(regex, literal.path) && push!(out, (literal.method, literal.path, pattern.path))
+    end
+  end
+  out
+end
+shadowed_literals()
+```
+
+The result contains `(method, literal_path, newer_pattern)` tuples. This is a preliminary check: it does not cover
+cross-method `HEAD`/`GET` matching or every possible path normalization and parameter-conversion case.
 
 ---
 

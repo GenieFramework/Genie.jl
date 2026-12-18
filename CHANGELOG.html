@@ -13,6 +13,16 @@
     "Genie" : {
       "releases" : [
         {
+          "version" : "6.5.0",
+          "date" : "Unreleased",
+          "type" : "minor",
+          "breaking" : true,
+          "changes" : [
+            "Routing precedence changed: an exact literal path is tried before matching parameter or catch-all routes, regardless of registration order. Other matching routes retain newest-first precedence. See the advanced routing guide for details and limitations of the migration check.",
+            "Check for potentially affected same-method routes after registering them:\n\nusing Genie\nfunction shadowed_literals(rs = Genie.Router.routes(reversed = false))\n  out = Tuple{String,String,String}[]\n  for (i, literal) in enumerate(rs)\n    occursin(r\"[:*#]\", literal.path) && continue\n    for pattern in @view rs[i+1:end]\n      pattern.method == literal.method || continue\n      regex = Regex(\"^\" * Genie.Router.parse_route(pattern.path, context = pattern.context)[1] * \"\\$\")\n      occursin(regex, literal.path) && push!(out, (literal.method, literal.path, pattern.path))\n    end\n  end\n  out\nend\nshadowed_literals()"
+          ]
+        },
+        {
           "version" : "4.1.0",
           "date" : "2021-11-18",
           "type" : "minor",
